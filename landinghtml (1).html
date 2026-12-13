@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="description" content="A Google Sheets budget planner with six connected tabs for income, expenses, bills, debt, savings, subscriptions and transactions.">
+  <title>Budget Planner — Your money. All in view.</title>
+  <!--
+    REVIEW DRAFT · Product: xdwbsv
+    Product information and image URLs:
+    https://gumroad.com/l/xdwbsv
+
+    No publication, server-side sanitization or checkout test has been performed.
+    All purchase controls retain data-gumroad-action="buy".
+    Prices and reviews are intentionally not invented.
+    No variant, quantity, recurrence or fixed payment amount is forced.
+    Outside Gumroad, purchase links fall back to the existing product page.
+    On Gumroad, its delegated handler should launch checkout.
+
+    All CSS and JavaScript are inline. Images come only from this product.
+    Google Fonts is an optional enhancement; local fallbacks remain usable
+    if the host blocks the font stylesheet. No external scripts or fetch calls.
+
+    Before publication:
+    1. Run:
+       gumroad products page preview xdwbsv ./landing.html --json --no-input --non-interactive
+    2. Inspect sanitization_report and warning. Resolve any essential removals.
+    3. Check light/dark themes, keyboard navigation and narrow-screen layouts.
+    4. Publish only after approval, then verify the live checkout flow.
+  -->
+  <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+  <style>
+    :root {
+      color-scheme: light;
+      --bg:#f7f8f0;
+      --surface:#ffffff;
+      --soft:#edf1e5;
+      --ink:#183b2b;
+      --muted:#536354;
+      --line:#d5ddce;
+      --accent:#d9efaf;
+      --button:#214832;
+      --button-ink:#ffffff;
+      --focus:#3c641c;
+      --shadow:0 20px 55px rgba(30,58,34,.09);
+      --radius:22px;
+      --sans:"Manrope",Arial,sans-serif;
+      --serif:"DM Serif Display",Georgia,serif;
+    }
+    @media (prefers-color-scheme:dark) {
+      :root:not([data-theme="light"]) {
+        color-scheme:dark;
+        --bg:#121c16;
+        --surface:#1b291f;
+        --soft:#243528;
+        --ink:#f0f5e8;
+        --muted:#b9c9b7;
+        --line:#3b503f;
+        --accent:#d9efaf;
+        --button:#d9efaf;
+        --button-ink:#173222;
+        --focus:#d9efaf;
+        --shadow:0 20px 55px rgba(0,0,0,.22);
+      }
+    }
+    :root[data-theme="dark"] {
+      color-scheme:dark;
+      --bg:#121c16;
+      --surface:#1b291f;
+      --soft:#243528;
+      --ink:#f0f5e8;
+      --muted:#b9c9b7;
+      --line:#3b503f;
+      --accent:#d9efaf;
+      --button:#d9efaf;
+      --button-ink:#173222;
+      --focus:#d9efaf;
+      --shadow:0 20px 55px rgba(0,0,0,.22);
+    }
+    *,*::before,*::after {box-sizing:border-box}
+    html {scroll-behavior:smooth;scroll-padding-top:100px}
+    body {margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.65}
+    button,a,input,summary {-webkit-tap-highlight-color:transparent}
+    button {font:inherit}
+    button,a {touch-action:manipulation}
+    a {color:inherit}
+    button {cursor:pointer}
+    button:disabled {cursor:default}
+    img {display:block;max-width:100%}
+    svg {flex-shrink:0;vertical-align:middle}
+    h1,h2,h3,p {margin:0}
+    h1,h2 {font-family:var(--serif);font-weight:400}
+    h1 {font-size:clamp(3.3rem,6.4vw,6.1rem);line-height:1.01;letter-spacing:-.045em}
+    h2 {font-size:clamp(2rem,3.5vw,3.25rem);line-height:1.12;letter-spacing:-.025em}
+    h3 {font-size:1.02rem;line-height:1.4}
+    :focus-visible {outline:3px solid var(--focus);outline-offset:5px}
+    [hidden] {display:none!important}
+    ::selection {background:#d9efaf;color:#173222}
+    .wrap {width:min(1160px,calc(100% - 64px));margin-inline:auto}
+    .section {padding-block:86px;scroll-margin-top:90px}
+    .eyebrow {font-size:.7rem;line-height:1.4;font-weight:800;letter-spacing:.16em;text-transform:uppercase}
+    .muted {color:var(--muted)}
+    .section-heading {max-width:700px;margin-bottom:32px}
+    .section-heading .eyebrow {margin-bottom:13px}
+    .section-heading p:last-child:not(.eyebrow) {color:var(--muted);margin-top:16px;max-width:590px}
+    .sr-only {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .skip-link {position:fixed;left:16px;top:-100px;background:var(--button);color:var(--button-ink);padding:12px 18px;border-radius:10px;z-index:100}
+    .skip-link:focus {top:12px}
+    .announcement {min-height:29px;display:flex;align-items:center;justify-content:center;padding:5px 16px;background:#d9efaf;color:#203b25;font-size:.68rem;font-weight:800;letter-spacing:.045em;text-align:center}
+    .site-header {position:sticky;top:0;z-index:30;background:var(--bg);border-bottom:1px solid var(--line)}
+    .header-inner {min-height:76px;display:flex;align-items:center;gap:24px}
+    .brand {display:inline-flex;align-items:center;gap:10px;text-decoration:none;flex-shrink:0}
+    .brand-mark {width:34px;height:37px;display:grid;place-items:center;background:var(--button);color:var(--button-ink);border-radius:9px}
+    .brand-name {font-size:.88rem;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+    .brand-caption {display:block;margin-top:4px;color:var(--muted);font-size:.6rem;font-weight:600;letter-spacing:.04em}
+    .nav-links {margin-left:auto;display:flex;align-items:center;gap:24px}
+    .nav-links a {font-size:.76rem;text-decoration:none;font-weight:700;padding-block:12px}
+    .nav-links a:hover {text-decoration:underline;text-underline-offset:5px}
+    .header-actions {display:flex;align-items:center;gap:9px}
+    .icon-button {width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink)}
+    .icon-button:hover {background:var(--soft)}
+    .menu-button {display:none}
+    .btn {display:inline-flex;align-items:center;justify-content:center;gap:12px;min-height:52px;padding:13px 23px;border:1px solid transparent;border-radius:10px;background:var(--button);color:var(--button-ink);font-size:.86rem;font-weight:800;line-height:1.3;text-align:center;text-decoration:none;transition:transform .18s,box-shadow .18s}
+    .btn:hover {transform:translateY(-2px);box-shadow:0 6px 16px rgba(24,59,43,.13)}
+    .btn-small {min-height:44px;padding:10px 16px;font-size:.75rem}
+    .text-link {font-size:.8rem;font-weight:800;text-underline-offset:4px}
+    .hero {padding-block:46px 40px}
+    .hero-grid {display:grid;grid-template-columns:1fr 1fr;gap:54px;align-items:center}
+    .hero .eyebrow {display:flex;align-items:center;gap:9px;margin-bottom:18px;letter-spacing:.11em}
+    .status-dot {width:7px;height:7px;background:var(--ink);border-radius:50%;flex-shrink:0}
+    h1 em {font-style:italic}
+    .hero-sub {max-width:450px;margin-top:23px;color:var(--muted);font-size:1rem;line-height:1.7}
+    .purchase-row {display:flex;align-items:center;gap:24px;margin-top:27px}
+    .price-label {display:block;font-size:.61rem;text-transform:uppercase;letter-spacing:.11em;color:var(--muted);font-weight:800;margin-bottom:4px}
+    .price {font-weight:800;font-size:1.02rem;line-height:1.3}
+    .original-price {color:var(--muted);font-size:.8rem;margin-right:7px}
+    .original-price:empty {display:none}
+    .purchase-note {display:flex;align-items:flex-start;gap:7px;margin-top:15px;font-size:.69rem;color:var(--muted)}
+    .purchase-note svg {margin-top:2px}
+    .hero-visual {position:relative;min-width:0}
+    .product-frame {margin:0;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;background:var(--surface);box-shadow:var(--shadow)}
+    .frame-top {display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+    .frame-label {font-size:.66rem;font-weight:800;letter-spacing:.045em}
+    .window-dots {display:flex;gap:5px}
+    .window-dots i {display:block;width:6px;height:6px;border:1px solid var(--muted);border-radius:50%}
+    .product-image {width:100%;height:clamp(250px,38vw,365px);object-fit:cover;object-position:center;background:#edf1e5}
+    .frame-bottom {padding:13px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:.67rem;font-weight:700}
+    .frame-bottom a {text-underline-offset:3px}
+    .visual-note {display:flex;align-items:center;gap:10px;width:fit-content;margin:16px 0 0 auto;padding:10px 15px;border:1px solid var(--line);border-radius:50px;background:var(--soft);font-size:.72rem;font-weight:700}
+    .proof-strip {border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+    .proof-inner {display:grid;grid-template-columns:1.1fr 1fr 1fr 1.25fr}
+    .proof-item {padding:22px 24px;border-right:1px solid var(--line)}
+    .proof-item:first-child {padding-left:0}
+    .proof-item:last-child {border:0}
+    .proof-item strong {display:block;font-size:.88rem;font-weight:800}
+    .proof-item span.label {display:block;color:var(--muted);font-size:.64rem;letter-spacing:.06em;text-transform:uppercase;font-weight:700;margin-top:4px}
+    .proof-item .live-proof {font-size:.76rem;line-height:1.4}
+    .inside-top {display:flex;align-items:flex-end;justify-content:space-between;gap:30px}
+    .inside-top .section-heading {margin-bottom:0}
+    .tab-count {flex-shrink:0;font-size:.7rem;letter-spacing:.08em;font-weight:800;border:1px solid var(--line);border-radius:50px;padding:9px 14px;white-space:nowrap}
+    .feature-grid {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-top:31px}
+    .feature {padding:25px;border:1px solid var(--line);border-radius:17px;background:var(--surface)}
+    .feature-number {display:flex;align-items:center;justify-content:space-between;color:var(--muted);font-size:.66rem;font-weight:800;letter-spacing:.05em;margin-bottom:24px}
+    .feature-number svg {width:23px;height:23px;color:var(--ink)}
+    .feature p {font-size:.81rem;color:var(--muted);margin-top:10px;line-height:1.75}
+    .money-areas {display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin-top:24px}
+    .money-areas > span:first-child {font-size:.7rem;color:var(--muted);margin-right:5px}
+    .chip {border-radius:50px;border:1px solid var(--line);padding:5px 11px;font-size:.64rem;font-weight:700}
+    .workflow {background:var(--soft);border-block:1px solid var(--line)}
+    .workflow-grid {display:grid;grid-template-columns:1fr 1fr;gap:72px;align-items:center}
+    .workflow-visual {min-width:0}
+    .secondary-image {width:100%;height:360px;object-fit:cover;object-position:center;background:var(--surface)}
+    .image-caption {padding:13px 18px;font-size:.68rem;color:var(--muted);border-top:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+    .steps {padding:0;margin:27px 0;list-style:none;counter-reset:steps}
+    .steps li {display:grid;grid-template-columns:34px 1fr;column-gap:16px;padding-bottom:23px;counter-increment:steps}
+    .steps li:last-child {padding-bottom:0}
+    .steps li::before {content:"0" counter(steps);display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--line);border-radius:50%;background:var(--surface);font-size:.65rem;font-weight:800}
+    .steps h3 {font-size:.88rem}
+    .steps p {font-size:.78rem;color:var(--muted);margin-top:5px;line-height:1.7}
+    .workflow-cta {display:flex;flex-wrap:wrap;align-items:center;gap:16px}
+    .workflow-cta > span {font-size:.67rem;color:var(--muted)}
+    .fit-grid {display:grid;grid-template-columns:.95fr 1.05fr;gap:72px;align-items:start}
+    .fit-note {border-left:3px solid var(--ink);padding-left:18px;margin-top:25px;font-size:.83rem;color:var(--muted);max-width:400px}
+    .specs {margin:0;border:1px solid var(--line);border-radius:17px;overflow:hidden;background:var(--surface)}
+    .spec-row {display:grid;grid-template-columns:145px 1fr;gap:18px;padding:18px 22px;border-bottom:1px solid var(--line);font-size:.79rem}
+    .spec-row:last-child {border:0}
+    .spec-row dt {font-weight:800}
+    .spec-row dd {margin:0;color:var(--muted)}
+    .plain-notes {margin-top:15px;padding:19px 22px;background:var(--soft);border-radius:14px;font-size:.74rem}
+    .plain-notes strong {display:block;margin-bottom:5px;font-size:.77rem}
+    .plain-notes p {color:var(--muted)}
+    .faq {border-top:1px solid var(--line);padding-top:70px}
+    .faq-grid {display:grid;grid-template-columns:.75fr 1.25fr;gap:72px}
+    .faq-list {border-top:1px solid var(--line)}
+    details {border-bottom:1px solid var(--line)}
+    summary {display:flex;align-items:center;justify-content:space-between;gap:22px;padding:20px 0;cursor:pointer;list-style:none;font-size:.84rem;font-weight:800;line-height:1.5}
+    summary::-webkit-details-marker {display:none}
+    summary svg {width:18px;height:18px;transition:transform .18s}
+    details[open] summary svg {transform:rotate(45deg)}
+    .answer {padding:0 28px 21px 0;color:var(--muted);font-size:.8rem;line-height:1.8}
+    .answer p+p {margin-top:12px}
+    .product-description {overflow-wrap:anywhere}
+    .product-description img {max-width:100%;height:auto}
+    .product-description h1,.product-description h2,.product-description h3 {font-family:var(--sans);font-size:.9rem;font-weight:800;line-height:1.5;margin:18px 0 8px}
+    .product-description ul,.product-description ol {padding-left:20px}
+    .closing {padding:12px 0 78px}
+    .closing-panel {display:grid;grid-template-columns:1fr auto;gap:42px;align-items:center;padding:48px;background:#d9efaf;color:#183b2b;border:1px solid #c5df98;border-radius:var(--radius);position:relative;overflow:hidden}
+    .closing-panel h2 {max-width:560px;font-size:clamp(2.1rem,3.9vw,3.5rem)}
+    .closing-panel .eyebrow {margin-bottom:13px}
+    .closing-panel p:not(.eyebrow) {max-width:500px;font-size:.86rem;margin-top:16px;color:#3e5634}
+    .closing-purchase {min-width:235px;display:flex;flex-direction:column;align-items:flex-start;gap:13px}
+    .closing-purchase .price-label,.closing-purchase .original-price {color:#3e5634}
+    .closing-purchase .price {font-size:1.18rem}
+    .closing-purchase .btn {background:#214832;color:#ffffff;width:100%}
+    .closing-purchase small {font-size:.63rem;line-height:1.6;max-width:230px;color:#3e5634}
+    .closing-panel :focus-visible {outline-color:#214832}
+    .site-footer {border-top:1px solid var(--line);padding-block:39px 22px}
+    .footer-grid {display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:36px}
+    .footer-about {max-width:280px;margin-top:13px;color:var(--muted);font-size:.73rem}
+    .footer-title {font-size:.64rem;font-weight:800;letter-spacing:.12em;text-transform:uppercase;margin-bottom:12px}
+    .footer-links {display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+    .footer-links a {font-size:.74rem;color:var(--muted);text-decoration:none;padding-block:3px}
+    .footer-links a:hover {text-decoration:underline;text-underline-offset:4px}
+    .footer-bottom {display:flex;justify-content:space-between;gap:20px;padding-top:25px;margin-top:30px;border-top:1px solid var(--line);color:var(--muted);font-size:.65rem}
+    @media (min-width:761px) and (max-width:1020px) {
+      .header-inner {gap:15px}
+      .nav-links {gap:15px}
+      .nav-links a {font-size:.7rem}
+      .brand-caption {display:none}
+      .nav-buy {padding-inline:12px}
+      .hero-grid {gap:30px}
+      .purchase-row {gap:13px}
+      .hero .btn {padding-inline:16px}
+      .workflow-grid,.fit-grid,.faq-grid {gap:38px}
+      .feature {padding:21px}
+      .closing-panel {padding:36px}
+    }
+    @media (max-width:760px) {
+      html {scroll-padding-top:76px}
+      .wrap {width:calc(100% - 36px)}
+      .section {padding-block:53px}
+      .announcement {min-height:26px;padding-block:4px;font-size:.59rem}
+      .header-inner {min-height:58px;gap:10px;flex-wrap:wrap;position:relative}
+      .brand-mark {width:29px;height:32px;border-radius:7px}
+      .brand-mark svg {width:18px;height:18px}
+      .brand-name {font-size:.77rem}
+      .brand-caption {font-size:.52rem;margin-top:3px}
+      .header-actions {margin-left:auto;gap:7px}
+      .icon-button {width:44px;height:44px}
+      .nav-buy {display:none}
+      .nav-links {order:3;flex-basis:100%;margin:0;justify-content:space-between;gap:8px;padding-bottom:10px}
+      .nav-links a {font-size:.68rem;min-height:44px;display:flex;align-items:center}
+      .js .menu-button {display:inline-flex}
+      .js .nav-links {display:none;position:absolute;top:calc(100% + 1px);left:-18px;right:-18px;padding:12px 24px 18px;background:var(--surface);border-bottom:1px solid var(--line);box-shadow:0 15px 25px rgba(0,0,0,.08)}
+      .js .nav-links[data-open="true"] {display:grid;grid-template-columns:1fr 1fr;gap:4px 18px}
+      .js .nav-links a {padding:12px 8px;font-size:.8rem}
+      .hero {padding-block:20px 24px}
+      .hero-grid {grid-template-columns:1fr;gap:20px}
+      .hero .eyebrow {font-size:.59rem;margin-bottom:10px;gap:7px;letter-spacing:.09em}
+      h1 {font-size:clamp(2.6rem,9.5vw,4rem);line-height:1.02}
+      .hero-sub {font-size:.82rem;line-height:1.6;margin-top:12px;max-width:530px}
+      .purchase-row {margin-top:17px;gap:16px;flex-wrap:wrap}
+      .purchase-row .btn {min-height:48px;font-size:.77rem;padding:12px 18px;gap:10px}
+      .purchase-row .price {font-size:.79rem}
+      .price-label {font-size:.55rem}
+      .purchase-note {margin-top:10px;font-size:.59rem;gap:6px}
+      .product-frame {border-radius:15px}
+      .frame-top {padding:8px 12px}
+      .frame-label {font-size:.58rem}
+      .product-image {height:clamp(130px,23svh,215px)}
+      .frame-bottom {padding:8px 12px;font-size:.58rem}
+      .visual-note {display:none}
+      .proof-inner {grid-template-columns:1fr 1fr}
+      .proof-item {padding:17px 12px;border-bottom:1px solid var(--line)}
+      .proof-item:first-child {padding-left:12px}
+      .proof-item:nth-child(2) {border-right:0}
+      .proof-item:nth-child(3),.proof-item:nth-child(4) {border-bottom:0}
+      .proof-item strong {font-size:.8rem}
+      .proof-item .live-proof {font-size:.72rem}
+      .proof-item span.label {font-size:.57rem}
+      .inside-top {display:block}
+      .tab-count {display:inline-block;margin-top:20px}
+      .section-heading {margin-bottom:25px}
+      .section-heading p:last-child:not(.eyebrow) {font-size:.86rem}
+      .feature-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;margin-top:22px}
+      .feature {padding:20px 16px;border-radius:14px}
+      .feature-number {margin-bottom:19px}
+      .feature h3 {font-size:.83rem}
+      .feature p {font-size:.73rem;line-height:1.7}
+      .money-areas {gap:7px;margin-top:21px}
+      .money-areas > span:first-child {width:100%}
+      .workflow-grid,.fit-grid,.faq-grid {grid-template-columns:1fr;gap:30px}
+      .workflow-copy {order:-1}
+      .secondary-image {height:clamp(210px,60vw,360px)}
+      .workflow-cta .btn {font-size:.8rem}
+      .spec-row {grid-template-columns:109px 1fr;gap:14px;padding:16px}
+      .fit-note {margin-top:20px;max-width:none}
+      .faq .section-heading {margin-bottom:0}
+      summary {font-size:.81rem;padding-block:19px}
+      .closing {padding:0 0 45px}
+      .closing-panel {grid-template-columns:1fr;gap:27px;padding:29px 24px;border-radius:18px}
+      .closing-panel h2 {font-size:2.15rem}
+      .closing-purchase {min-width:0;align-items:flex-start}
+      .closing-purchase .btn {max-width:320px}
+      .closing-purchase small {max-width:320px}
+      .footer-grid {grid-template-columns:1fr 1fr;gap:27px 20px}
+      .footer-brand {grid-column:1/-1}
+      .footer-about {max-width:350px}
+      .footer-bottom {flex-direction:column;gap:7px;margin-top:23px}
+    }
+    @media (max-width:390px) {
+      .purchase-row {gap:12px}
+      .purchase-row .btn {padding-inline:14px}
+      .purchase-row .price {font-size:.74rem}
+      .feature-grid {grid-template-columns:1fr}
+      .feature-number {margin-bottom:14px}
+      .feature h3 {font-size:.93rem}
+      .feature p {font-size:.79rem}
+    }
+    @media (max-width:760px) and (max-height:700px) {
+      .hero {padding-top:14px;padding-bottom:18px}
+      h1 {font-size:2.45rem}
+      .hero-sub {margin-top:10px;font-size:.78rem}
+      .hero-grid {gap:15px}
+      .purchase-row {margin-top:12px}
+      .product-image {height:112px}
+    }
+    @media (prefers-reduced-motion:reduce) {
+      html {scroll-behavior:auto}
+      *,*::before,*::after {animation:none!important;transition:none!important}
+      .btn:hover {transform:none}
+    }
+    @media (forced-colors:active) {
+      .btn,.brand-mark,.chip,.icon-button {border:1px solid ButtonText}
+      .status-dot {background:CanvasText}
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="announcement">ONE TRANSACTION ENTRY. SIX CONNECTED TABS.</div>
+
+  <header class="site-header">
+    <div class="wrap header-inner">
+      <a class="brand" href="#overview" aria-label="Budget Planner, back to overview">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="21" height="23" viewBox="0 0 24 26" fill="none">
+            <rect x="2" y="2" width="20" height="22" rx="3" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M2 9h20M9 9v15M2 16h20" stroke="currentColor" stroke-width="1.6"/>
+            <path d="M7 5.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="brand-name">
+          Budget Planner
+          <span class="brand-caption">A LITTLE ORDER. A CLEARER MONTH.</span>
+        </span>
+      </a>
+
+      <nav class="nav-links" id="main-navigation" aria-label="Main navigation">
+        <a href="#inside">What’s inside</a>
+        <a href="#how-it-works">How it works</a>
+        <a href="#details">The details</a>
+        <a href="#faq">Questions</a>
+      </nav>
+
+      <div class="header-actions">
+        <button class="icon-button" id="theme-toggle" type="button" aria-label="Switch colour theme" hidden>
+          <svg id="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+            <path d="M20.5 14.3A8.5 8.5 0 0 1 9.7 3.5 8.5 8.5 0 1 0 20.5 14.3Z"/>
+          </svg>
+          <svg id="sun-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true" hidden>
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4m0-14.2-1.4 1.4M6.3 17.7l-1.4 1.4" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <a class="btn btn-small nav-buy" href="https://gumroad.com/l/xdwbsv" data-gumroad-action="buy">
+          Get the planner
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M6 7h12l2 14H4L6 7Z"/>
+            <path d="M9 8V6a3 3 0 0 1 6 0v2"/>
+          </svg>
+        </a>
+        <button class="icon-button menu-button" id="menu-toggle" type="button" aria-controls="main-navigation" aria-expanded="false" aria-label="Open navigation" hidden>
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+            <path d="M4 7h16M4 12h16M4 17h16"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" id="overview" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span data-gumroad-field="name">Budget Planner</span>
+            <span aria-hidden="true">/</span>
+            Google Sheets
+          </p>
+
+          <h1 id="hero-title">Your money.<br><em>All in view.</em></h1>
+
+          <p class="hero-sub">
+            Log a transaction once. Let 6 connected Google Sheets tabs update your totals,
+            charts and monthly picture.
+          </p>
+
+          <div class="purchase-row">
+            <a class="btn" href="https://gumroad.com/l/xdwbsv" data-gumroad-action="buy">
+              Get the planner
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M4 12h15m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+            <div aria-label="Product price">
+              <span class="price-label">Current price</span>
+              <s class="original-price" data-gumroad-field="original-price"></s>
+              <span class="price" data-gumroad-field="price">See price on Gumroad</span>
+            </div>
+          </div>
+
+          <p class="purchase-note">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+              <path d="m5 12 4 4L19 6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Free Google account · Written guide included
+          </p>
+        </div>
+
+        <div class="hero-visual">
+          <figure class="product-frame">
+            <div class="frame-top">
+              <span class="frame-label">MEET YOUR MONTHLY MONEY VIEW</span>
+              <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            </div>
+            <img
+              class="product-image"
+              src="https://public-files.gumroad.com/c49m0n6u30etpbgsaltzdt5ms84n"
+              alt="Budget Planner product image from the seller’s Gumroad listing."
+              width="1100"
+              height="800"
+              fetchpriority="high"
+              decoding="async">
+            <figcaption class="frame-bottom">
+              <span>6 tabs. One connected planner.</span>
+              <a href="https://public-files.gumroad.com/c49m0n6u30etpbgsaltzdt5ms84n" target="_blank" rel="noopener noreferrer" aria-label="Open the full product image in a new tab">View full image ↗</a>
+            </figcaption>
+          </figure>
+          <p class="visual-note">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <path d="m13 2-8 12h6l-1 8 9-13h-7l1-7Z" stroke-linejoin="round"/>
+            </svg>
+            You log it. The totals follow.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="proof-strip" aria-label="Product facts and customer ratings">
+      <div class="wrap proof-inner">
+        <div class="proof-item">
+          <strong>7 money areas</strong>
+          <span class="label">One monthly picture</span>
+        </div>
+        <div class="proof-item">
+          <strong>No formulas to build</strong>
+          <span class="label">Calculations already connected</span>
+        </div>
+        <div class="proof-item">
+          <strong class="live-proof" data-gumroad-field="rating">Not rated yet</strong>
+          <span class="label">Gumroad rating</span>
+        </div>
+        <div class="proof-item">
+          <strong class="live-proof" data-gumroad-field="review-count">Be the first to review</strong>
+          <span class="label">Customer reviews</span>
+        </div>
+      </div>
+    </aside>
+
+    <section class="section" id="inside" aria-labelledby="inside-title">
+      <div class="wrap">
+        <div class="inside-top">
+          <div class="section-heading">
+            <p class="eyebrow">A place for the whole picture</p>
+            <h2 id="inside-title">Less adding up.<br>More knowing what’s left.</h2>
+            <p>From everyday spending to the subscriptions you forget about, each tab gives a different part of your money a clear home.</p>
+          </div>
+          <span class="tab-count">06 CONNECTED TABS</span>
+        </div>
+
+        <div class="feature-grid">
+          <article class="feature">
+            <div class="feature-number">
+              <span>TAB 01</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>
+              </svg>
+            </div>
+            <h3>Main Dashboard</h3>
+            <p>See income, spending, savings and what’s left at a glance. Daily spending charts help you spot days that go over your limit.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-number">
+              <span>TAB 02</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h3>Transaction Log</h3>
+            <p>Enter the date, category, sub-category, amount and note once. Connected totals update without re-entering the same transaction.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-number">
+              <span>TAB 03</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <h3>Cash Flow Summary</h3>
+            <p>Compare budgeted, spent and remaining amounts for expenses, bills, debt and savings. See where your money actually went.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-number">
+              <span>TAB 04</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M20 8a8 8 0 0 0-14-3L3 8m0-5v5h5M4 16a8 8 0 0 0 14 3l3-3m0 5v-5h-5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <h3>Subscription Tracker</h3>
+            <p>Track up to 15 subscriptions. Weekly, biweekly, monthly and quarterly terms feed calculated renewal dates and a monthly total.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-number">
+              <span>TAB 05</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18m-13 5 3 3 5-5" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <h3>Calendar &amp; Checklist</h3>
+            <p>Add bills, subscriptions and to-dos to their day. Task days highlight automatically; tick payments off as you make them.</p>
+          </article>
+
+          <article class="feature">
+            <div class="feature-number">
+              <span>TAB 06</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+                <path d="M4 3v17h17M8 16v-5m5 5V6m5 10V9" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <h3>Cash Flow Visual</h3>
+            <p>Turn the numbers into a picture you can read. Charts and graphs sync with your data as your transaction log changes.</p>
+          </article>
+        </div>
+
+        <div class="money-areas" aria-label="The seven money areas covered">
+          <span>Room for all of it:</span>
+          <span class="chip">Income</span>
+          <span class="chip">Expenses</span>
+          <span class="chip">Bills</span>
+          <span class="chip">Debt</span>
+          <span class="chip">Savings</span>
+          <span class="chip">Subscriptions</span>
+          <span class="chip">Transactions</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section workflow" id="how-it-works" aria-labelledby="workflow-title">
+      <div class="wrap workflow-grid">
+        <div class="workflow-visual">
+          <figure class="product-frame">
+            <img
+              class="secondary-image"
+              src="https://public-files.gumroad.com/vysttnvp16gi4uvuayye12npem09"
+              alt="Additional Budget Planner preview provided on the product’s Gumroad listing."
+              width="1000"
+              height="800"
+              loading="lazy"
+              decoding="async">
+            <figcaption class="image-caption">
+              <span>A closer look at the planner</span>
+              <a href="https://public-files.gumroad.com/vysttnvp16gi4uvuayye12npem09" target="_blank" rel="noopener noreferrer" aria-label="Open the additional planner image in a new tab">Full image ↗</a>
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="workflow-copy">
+          <p class="eyebrow">A simple routine, not a spreadsheet project</p>
+          <h2 id="workflow-title" style="margin-top:13px">A little input.<br>A lot more clarity.</h2>
+
+          <ol class="steps">
+            <li>
+              <div>
+                <h3>Open in Google Sheets</h3>
+                <p>Use your free Google account and follow the included written guide. A desktop or laptop makes initial setup easiest.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Set up your month</h3>
+                <p>Choose your start and end dates. Add your budgets, then put that month’s bills and subscriptions on the calendar.</p>
+              </div>
+            </li>
+            <li>
+              <div>
+                <h3>Log once. Check your picture.</h3>
+                <p>Record transactions as you go. Your totals, summaries and charts update, so you can see what’s spent and what’s left.</p>
+              </div>
+            </li>
+          </ol>
+
+          <div class="workflow-cta">
+            <a class="btn" href="https://gumroad.com/l/xdwbsv" data-gumroad-action="buy">
+              Get the planner
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M4 12h15m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+            <span>No formulas to build or maintain.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="details" aria-labelledby="details-title">
+      <div class="wrap fit-grid">
+        <div>
+          <div class="section-heading">
+            <p class="eyebrow">Know exactly what you’re getting</p>
+            <h2 id="details-title">Built for real months.<br>Including the messy ones.</h2>
+            <p>Compare expected and actual income. See overspending in red. Keep debt payments and savings goals alongside the everyday stuff.</p>
+          </div>
+          <p class="fit-note">
+            The calculations are automated. Your entries aren’t.
+            This planner suits people who want to actively log transactions and keep their monthly calendar up to date.
+          </p>
+        </div>
+
+        <div>
+          <dl class="specs">
+            <div class="spec-row">
+              <dt>Platform</dt>
+              <dd>Google Sheets with a free Google account</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Devices</dt>
+              <dd>PC, Mac, iPad and mobile</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Currency</dt>
+              <dd>Works in any currency</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Planning years</dt>
+              <dd>Usable through 2035, with separate monthly summaries</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Log capacity</dt>
+              <dd>Around 1,000 entries, approximately one year; make a fresh copy to continue</dd>
+            </div>
+            <div class="spec-row">
+              <dt>Instructions</dt>
+              <dd>Written user guide included, in English</dd>
+            </div>
+          </dl>
+          <div class="plain-notes">
+            <strong>A small monthly reset</strong>
+            <p>You add bills and subscriptions to the calendar each month. The product guide estimates about 5 minutes for this step; transaction logging is separate.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section faq" id="faq" aria-labelledby="faq-title">
+      <div class="wrap faq-grid">
+        <div class="section-heading">
+          <p class="eyebrow">Before you get started</p>
+          <h2 id="faq-title">Good questions.<br>Straight answers.</h2>
+          <p>A clear look at the setup, the limits and the little details that matter before buying.</p>
+        </div>
+
+        <div class="faq-list">
+          <details>
+            <summary>
+              What’s included?
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+            </summary>
+            <div class="answer">
+              <p>A Google Sheets budget planner with six connected tabs: Main Dashboard, Transaction Log, Cash Flow Summary, Subscription Tracker, Calendar &amp; Checklist and Cash Flow Visual. A written instruction guide is included.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              Do I need spreadsheet experience?
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+            </summary>
+            <div class="answer">
+              <p>You don’t need to build or maintain formulas. The calculations are already connected, and the written guide walks you through using the planner. You’ll enter your own budgets, transactions and calendar items.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              What is automatic, and what do I enter?
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+            </summary>
+            <div class="answer">
+              <p>You enter transactions and your planning information. Totals, charts and summaries update from that data. Subscription renewal dates and the monthly subscription total are calculated for you.</p>
+              <p>Calendar entries for bills and subscriptions are added by you each month, and you tick them off when paid.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              Can I use it on my phone or tablet?
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+            </summary>
+            <div class="answer">
+              <p>Yes. The planner works on PC, Mac, iPad and mobile with a free Google account. Initial setup is easiest on a desktop or laptop.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              Can I keep using it next year?
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+            </summary>
+            <div class="answer">
+              <p>Yes. The planner can be used through 2035. The transaction log holds around 1,000 entries, approximately one year, so make a fresh copy from your download when you need to continue.</p>
+            </div>
+          </details>
+
+          <details>
+            <summary>
+              Are there any limits I should know about?
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+            </summary>
+            <div class="answer">
+              <p>The subscription tracker supports up to 15 subscriptions with weekly, biweekly, monthly or quarterly terms. The planner and its instructions are English only. Monthly calendar setup and transaction entry are manual.</p>
+            </div>
+          </details>
+
+          <details id="full-description">
+            <summary>
+              Read the full product description
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke-linecap="round"/></svg>
+            </summary>
+            <div class="answer product-description" data-gumroad-field="description">
+              <p>A simple, automated budget planner for Google Sheets. Enter a transaction once and your totals, charts and summaries update.</p>
+              <p>Track income, expenses, bills, debt, savings, subscriptions and transactions across six connected tabs. The dashboard includes expected versus actual income, budget versus actual spending, bill checkboxes, debt progress, savings goals and a daily spending limit.</p>
+              <p>Choose your month by its start and end dates. The planner works in any currency and can be used through 2035. A written instruction guide is included.</p>
+              <p>The transaction log holds around 1,000 entries, approximately one year. Make a fresh copy from your download to continue. Add bills and subscriptions to the calendar each month. English only.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="closing" id="get-the-planner" aria-labelledby="closing-title">
+      <div class="wrap">
+        <div class="closing-panel">
+          <div>
+            <p class="eyebrow">Your next month, a little clearer</p>
+            <h2 id="closing-title">Less “where did it go?”<br>More “here’s the plan.”</h2>
+            <p>Bring your income, spending and goals into one connected Google Sheets planner.</p>
+          </div>
+          <div class="closing-purchase">
+            <div>
+              <span class="price-label">Current price</span>
+              <s class="original-price" data-gumroad-field="original-price"></s>
+              <span class="price" data-gumroad-field="price">See price on Gumroad</span>
+            </div>
+            <a class="btn" href="https://gumroad.com/l/xdwbsv" data-gumroad-action="buy">
+              Get the planner
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                <path d="M4 12h15m-6-6 6 6-6 6" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </a>
+            <small>Opens Gumroad checkout when hosted on Gumroad. Review your order before confirming payment.</small>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="#overview">
+            <span class="brand-mark" aria-hidden="true">
+              <svg width="20" height="22" viewBox="0 0 24 26" fill="none">
+                <rect x="2" y="2" width="20" height="22" rx="3" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M2 9h20M9 9v15M2 16h20" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M7 5.5h10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+              </svg>
+            </span>
+            <span class="brand-name" data-gumroad-field="name">Budget Planner</span>
+          </a>
+          <p class="footer-about">A simple home for the numbers behind your month. Built for Google Sheets.</p>
+        </div>
+
+        <div>
+          <p class="footer-title">Explore the planner</p>
+          <nav class="footer-links" aria-label="Explore the planner">
+            <a href="#inside">The six connected tabs</a>
+            <a href="#how-it-works">How it works</a>
+            <a href="#get-the-planner">Get the planner</a>
+          </nav>
+        </div>
+
+        <div>
+          <p class="footer-title">Before you buy</p>
+          <nav class="footer-links" aria-label="Buying information">
+            <a href="#details">Compatibility &amp; limits</a>
+            <a href="#faq">Common questions</a>
+            <a href="#full-description" id="description-link">Full product description</a>
+          </nav>
+        </div>
+      </div>
+
+      <div class="footer-bottom">
+        <span>Your money. All in view.</span>
+        <span>Sold through Gumroad · Designed for Google Sheets</span>
+      </div>
+    </div>
+  </footer>
+
+  <p class="sr-only" id="theme-status" role="status" aria-live="polite"></p>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var root = document.documentElement;
+      var themeButton = document.getElementById("theme-toggle");
+      var moonIcon = document.getElementById("moon-icon");
+      var sunIcon = document.getElementById("sun-icon");
+      var themeStatus = document.getElementById("theme-status");
+      var menuButton = document.getElementById("menu-toggle");
+      var navigation = document.getElementById("main-navigation");
+      var header = document.querySelector(".site-header");
+      var darkPreference = window.matchMedia("(prefers-color-scheme: dark)");
+      var mobilePreference = window.matchMedia("(max-width: 760px)");
+      var storageKey = "budget-planner-xdwbsv-theme";
+      var manualTheme = false;
+
+      function applyTheme(theme, announce) {
+        var dark = theme === "dark";
+        root.setAttribute("data-theme", theme);
+        moonIcon.hidden = dark;
+        sunIcon.hidden = !dark;
+        themeButton.setAttribute(
+          "aria-label",
+          dark ? "Switch to light mode" : "Switch to dark mode"
+        );
+        themeButton.title = dark ? "Switch to light mode" : "Switch to dark mode";
+        if (announce) {
+          themeStatus.textContent = dark ? "Dark mode enabled." : "Light mode enabled.";
+        }
+      }
+
+      var savedTheme = null;
+      try {
+        savedTheme = window.localStorage.getItem(storageKey);
+      } catch (error) {
+        /* Sandboxed pages may block storage. Theme switching still works. */
+      }
+
+      if (savedTheme === "light" || savedTheme === "dark") {
+        manualTheme = true;
+        applyTheme(savedTheme, false);
+      } else {
+        applyTheme(darkPreference.matches ? "dark" : "light", false);
+      }
+
+      themeButton.addEventListener("click", function () {
+        var nextTheme = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        manualTheme = true;
+        applyTheme(nextTheme, true);
+        try {
+          window.localStorage.setItem(storageKey, nextTheme);
+        } catch (error) {
+          /* Persistence is optional. No account access is needed. */
+        }
+      });
+
+      function followSystemTheme(event) {
+        if (!manualTheme) {
+          applyTheme(event.matches ? "dark" : "light", false);
+        }
+      }
+
+      if (darkPreference.addEventListener) {
+        darkPreference.addEventListener("change", followSystemTheme);
+      } else if (darkPreference.addListener) {
+        darkPreference.addListener(followSystemTheme);
+      }
+
+      function setMenu(open, returnFocus) {
+        navigation.setAttribute("data-open", open ? "true" : "false");
+        menuButton.setAttribute("aria-expanded", open ? "true" : "false");
+        menuButton.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
+        if (returnFocus) {
+          menuButton.focus();
+        }
+      }
+
+      menuButton.addEventListener("click", function () {
+        setMenu(menuButton.getAttribute("aria-expanded") !== "true", false);
+      });
+
+      navigation.addEventListener("click", function (event) {
+        var link = event.target.closest("a");
+        if (!link || !mobilePreference.matches) return;
+
+        setMenu(false, false);
+
+        var href = link.getAttribute("href");
+        if (href && href.charAt(0) === "#") {
+          var destination = document.getElementById(href.slice(1));
+          if (destination) {
+            destination.setAttribute("tabindex", "-1");
+            destination.focus({preventScroll:true});
+          }
+        }
+      });
+
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && menuButton.getAttribute("aria-expanded") === "true") {
+          setMenu(false, true);
+        }
+      });
+
+      document.addEventListener("click", function (event) {
+        if (!header.contains(event.target)) {
+          setMenu(false, false);
+        }
+      });
+
+      document.addEventListener("focusin", function (event) {
+        if (!header.contains(event.target)) {
+          setMenu(false, false);
+        }
+      });
+
+      function handleViewport(event) {
+        if (!event.matches) setMenu(false, false);
+      }
+
+      if (mobilePreference.addEventListener) {
+        mobilePreference.addEventListener("change", handleViewport);
+      } else if (mobilePreference.addListener) {
+        mobilePreference.addListener(handleViewport);
+      }
+
+      document.getElementById("description-link").addEventListener("click", function () {
+        document.getElementById("full-description").open = true;
+      });
+
+      if (window.location.hash === "#full-description") {
+        document.getElementById("full-description").open = true;
+      }
+
+      /*
+        Do not intercept purchase clicks here.
+        Gumroad owns the delegated data-gumroad-action="buy" handler.
+        No simulated checkout, hard-coded price or duplicate postMessage.
+      */
+
+      setMenu(false, false);
+      root.classList.add("js");
+      themeButton.hidden = false;
+      menuButton.hidden = false;
+    }());
+  </script>
+</body>
+</html>
